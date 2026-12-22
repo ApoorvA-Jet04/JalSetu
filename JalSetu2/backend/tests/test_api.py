@@ -270,3 +270,222 @@ def test_history_filter_and_latest_exclude_test_data(client: TestClient):
     )
     assert h_future.status_code == 200
     assert h_future.json() == []
+
+
+def test_source_query_param_on_latest_and_history(client: TestClient):
+    client.post(
+        "/api/readings",
+        json={
+            "device_id": "esp32-real",
+            "checkpoint": "water_source",
+            "tds_ppm": 200,
+            "turbidity_v": 3.0,
+            "temperature_c": 25.0,
+            "source": "esp32",
+        },
+    )
+    client.post(
+        "/api/readings",
+        json={
+            "device_id": "test-dev",
+            "checkpoint": "water_source",
+            "tds_ppm": 450,
+            "turbidity_v": 1.8,
+            "temperature_c": 23.0,
+            "source": "test",
+        },
+    )
+    client.post(
+        "/api/readings",
+        json={
+            "device_id": "sim-dev",
+            "checkpoint": "building_outlet",
+            "tds_ppm": 350,
+            "turbidity_v": 2.2,
+            "temperature_c": 27.0,
+            "source": "simulated",
+        },
+    )
+
+    latest_test = client.get("/api/readings/latest?source=test")
+    assert latest_test.status_code == 200
+    assert latest_test.json()["checkpoints"]["water_source"]["source"] == "test"
+    assert latest_test.json()["checkpoints"]["water_source"]["tds_ppm"] == 450
+    # Device list still shows only real esp32 device.
+    assert [d["device_id"] for d in latest_test.json()["devices"]] == ["esp32-real"]
+
+    latest_sim = client.get("/api/readings/latest?source=simulated")
+    assert latest_sim.status_code == 200
+    assert latest_sim.json()["checkpoints"]["building_outlet"]["source"] == "simulated"
+    assert latest_sim.json()["checkpoints"]["water_source"] is None
+
+    history_test = client.get("/api/readings/history?source=test")
+    assert history_test.status_code == 200
+    assert len(history_test.json()) == 1
+    assert history_test.json()[0]["source"] == "test"
+
+    history_sim = client.get("/api/readings/history?source=simulated")
+    assert history_sim.status_code == 200
+    assert len(history_sim.json()) == 1
+    assert history_sim.json()[0]["source"] == "simulated"
+
+    invalid_source = client.get("/api/readings/latest?source=bogus")
+    assert invalid_source.status_code == 422
+
+
+def test_series_endpoint_filters_test_data(client: TestClient):
+    client.post(
+        "/api/readings",
+        json={
+            "device_id": "esp32-real",
+            "checkpoint": "water_source",
+            "tds_ppm": 200,
+            "turbidity_v": 3.0,
+            "temperature_c": 25.0,
+            "source": "esp32",
+        },
+    )
+    client.post(
+        "/api/readings",
+        json={
+            "device_id": "test-dev",
+            "checkpoint": "water_source",
+            "tds_ppm": 600,
+            "turbidity_v": 1.2,
+            "temperature_c": 21.0,
+            "source": "test",
+        },
+    )
+
+    resp_default = client.get("/api/readings/series?checkpoint=water_source&range=1h")
+    assert resp_default.status_code == 200
+    body_default = resp_default.json()
+    assert body_default["total_readings"] == 1
+    assert len(body_default["points"]) == 1
+    assert body_default["points"][0]["tds_ppm"] == 200.0
+    assert body_default["points"][0]["has_test"] is False
+
+    resp_with_test = client.get(
+        "/api/readings/series?checkpoint=water_source&range=1h&include_test=true"
+    )
+    assert resp_with_test.status_code == 200
+    body_with_test = resp_with_test.json()
+    assert body_with_test["total_readings"] == 2
+    assert len(body_with_test["points"]) <= 500
+    assert body_with_test["points"][0]["has_test"] is True
+
+
+def test_thresholds_get_update_validate_and_reset(client: TestClient):
+    res = client.get("/api/thresholds")
+    assert res.status_code == 200
+    items = res.json()
+    assert [t["parameter"] for t in items] == ["tds_ppm", "turbidity_v", "temperature_c"]
+    assert all(
+        t["label"] == "placeholder: verify against IS 10500 and your sensor calibration"
+        for t in items
+    )
+
+    # Update tds_ppm
+    upd = client.put(
+        "/api/thresholds",
+        json=[
+            {
+                "parameter": "tds_ppm",
+                "watch_low": None,
+                "watch_high": 400.0,
+                "inspect_low": None,
+                "inspect_high": 800.0,
+            }
+        ],
+    )
+    assert upd.status_code == 200
+    tds = next(t for t in upd.json() if t["parameter"] == "tds_ppm")
+    assert tds["watch_high"] == 400.0
+    assert tds["inspect_high"] == 800.0
+
+    # Invalid ordering (watch_high > inspect_high) -> 422
+    bad = client.put(
+        "/api/thresholds",
+        json=[
+            {
+                "parameter": "tds_ppm",
+                "watch_low": None,
+                "watch_high": 900.0,
+                "inspect_low": None,
+                "inspect_high": 500.0,
+            }
+        ],
+    )
+    assert bad.status_code == 422
+
+    # Reset back to defaults
+    rst = client.post("/api/thresholds/reset")
+    assert rst.status_code == 200
+    tds_reset = next(t for t in rst.json() if t["parameter"] == "tds_ppm")
+    assert tds_reset["watch_high"] == 500.0
+    assert tds_reset["inspect_high"] == 1000.0
+
+
+def test_passport_journey_and_largest_tds_change(client: TestClient):
+    # Empty state first
+    empty = client.get("/api/passport")
+    assert empty.status_code == 200
+    empty_body = empty.json()
+    assert [c["checkpoint"] for c in empty_body["journey"]] == [
+        "water_source",
+        "tanker",
+        "underground_sump",
+        "overhead_tank",
+        "building_outlet",
+    ]
+    assert empty_body["largest_tds_change"] is None
+
+    # Add consecutive readings across 3 checkpoints
+    client.post(
+        "/api/readings",
+        json={
+            "device_id": "esp32-1",
+            "checkpoint": "water_source",
+            "tds_ppm": 200.0,
+            "turbidity_v": 2.9,
+            "temperature_c": 24.0,
+        },
+    )
+    client.post(
+        "/api/readings",
+        json={
+            "device_id": "esp32-1",
+            "checkpoint": "tanker",
+            "tds_ppm": 450.0,
+            "turbidity_v": 2.3,
+            "temperature_c": 26.0,
+        },
+    )
+    client.post(
+        "/api/readings",
+        json={
+            "device_id": "esp32-1",
+            "checkpoint": "underground_sump",
+            "tds_ppm": 420.0,
+            "turbidity_v": 2.5,
+            "temperature_c": 25.0,
+        },
+    )
+
+    resp = client.get("/api/passport")
+    assert resp.status_code == 200
+    body = resp.json()
+    change = body["largest_tds_change"]
+    assert change is not None
+    assert change["from_checkpoint"] == "water_source"
+    assert change["to_checkpoint"] == "tanker"
+    assert change["delta_tds_ppm"] == 250.0
+    assert change["from_recorded_at"] is not None
+    assert change["to_recorded_at"] is not None
+    assert (
+        change["message"]
+        == "Significant variation between Water Source and Tanker; inspect and repeat the reading"
+    )
+    # Hourly averages populated for water_source
+    assert len(body["journey"][0]["hourly_averages"]) == 1
+    assert body["journey"][0]["hourly_averages"][0]["tds_ppm"] == 200.0

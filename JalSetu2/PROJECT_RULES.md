@@ -13,7 +13,9 @@ These rules govern everything built in **JalSetu2**.
 - Test/simulated data **must** show a visible badge in the UI.
 - Test/simulated data **must** be excluded from AI training and from the sensor connection status.
 
-## 3. ESP32 Verification
+## 3. Transport & ESP32 Verification
+- **Transport:** USB serial is the transport for now. Wi-Fi/HTTP is optional later.
+- The serial bridge (`tools/serial_bridge.py`) must **never invent or modify readings**.
 - Never claim the ESP32 integration works until a real reading has been received and displayed on the dashboard.
 - Always show the evidence (actual received payload / timestamp / dashboard output).
 

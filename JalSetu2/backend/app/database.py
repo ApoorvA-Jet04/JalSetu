@@ -28,7 +28,12 @@ def get_db():
 
 
 def init_db() -> None:
-    """Create all database tables if they do not exist yet."""
-    from app import models  # noqa: F401 — ensure models are registered on Base
+    """Create all database tables and seed placeholder thresholds if missing."""
+    from app.models import DEFAULT_THRESHOLDS, Threshold, utc_now
 
     Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        for item in DEFAULT_THRESHOLDS:
+            if db.get(Threshold, item["parameter"]) is None:
+                db.add(Threshold(**item, updated_at=utc_now()))
+        db.commit()

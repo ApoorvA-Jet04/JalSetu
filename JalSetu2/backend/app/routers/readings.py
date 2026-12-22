@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -6,7 +7,16 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import CHECKPOINTS, Device, Reading
-from app.schemas import CheckpointLiteral, LatestResponse, ReadingCreate, ReadingOut
+from app.schemas import (
+    CheckpointLiteral,
+    LatestResponse,
+    ReadingCreate,
+    ReadingOut,
+    SeriesResponse,
+    SourceLiteral,
+)
+from app.services.alerts import evaluate_and_save_alerts
+from app.services.bucketing import RANGE_DURATIONS, bucket_readings
 
 router = APIRouter(prefix="/api/readings", tags=["readings"])
 
@@ -57,22 +67,30 @@ def create_reading(payload: ReadingCreate, db: Session = Depends(get_db)) -> Rea
 
     db.commit()
     db.refresh(reading)
+
+    if reading.source == "esp32":
+        evaluate_and_save_alerts(db, reading)
+
     return reading
 
 
 @router.get("/latest", response_model=LatestResponse)
-def get_latest_readings(db: Session = Depends(get_db)) -> LatestResponse:
-    """Return the latest real esp32 reading for each checkpoint plus device last_seen_at."""
+def get_latest_readings(
+    source: SourceLiteral = Query(default="esp32"),
+    db: Session = Depends(get_db),
+) -> LatestResponse:
+    """Return the latest reading per checkpoint for the requested source plus real device last_seen_at."""
     latest_by_checkpoint: dict[str, Reading | None] = {}
     for checkpoint in CHECKPOINTS:
         stmt = (
             select(Reading)
-            .where(Reading.checkpoint == checkpoint, Reading.source == "esp32")
+            .where(Reading.checkpoint == checkpoint, Reading.source == source)
             .order_by(Reading.recorded_at.desc(), Reading.id.desc())
             .limit(1)
         )
         latest_by_checkpoint[checkpoint] = db.scalar(stmt)
 
+    # Device list only tracks real esp32 connections (last_seen_at is never set by test/simulated).
     devices = list(db.scalars(select(Device).order_by(Device.device_id.asc())).all())
     return LatestResponse(checkpoints=latest_by_checkpoint, devices=devices)
 
@@ -84,6 +102,7 @@ def get_reading_history(
     to_ts: datetime | None = Query(default=None, alias="to"),
     limit: int = Query(default=100, ge=1, le=1000),
     include_test: bool = Query(default=False),
+    source: SourceLiteral = Query(default="esp32"),
     db: Session = Depends(get_db),
 ) -> list[Reading]:
     """Return historical readings filtered by checkpoint, time window, limit, and source."""
@@ -92,7 +111,7 @@ def get_reading_history(
     if checkpoint is not None:
         stmt = stmt.where(Reading.checkpoint == checkpoint)
     if not include_test:
-        stmt = stmt.where(Reading.source == "esp32")
+        stmt = stmt.where(Reading.source == source)
     if from_ts is not None:
         stmt = stmt.where(Reading.recorded_at >= from_ts)
     if to_ts is not None:
@@ -100,3 +119,37 @@ def get_reading_history(
 
     stmt = stmt.order_by(Reading.recorded_at.desc(), Reading.id.desc()).limit(limit)
     return list(db.scalars(stmt).all())
+
+
+@router.get("/series", response_model=SeriesResponse)
+def get_reading_series(
+    checkpoint: CheckpointLiteral | None = Query(default=None),
+    range_key: Literal["1h", "24h", "7d"] = Query(default="24h", alias="range"),
+    include_test: bool = Query(default=False),
+    max_points: int = Query(default=500, ge=10, le=500),
+    db: Session = Depends(get_db),
+) -> SeriesResponse:
+    """Return readings averaged into time buckets so charts stay under max_points."""
+    now = datetime.now(timezone.utc)
+    start = now - RANGE_DURATIONS[range_key]
+
+    stmt = select(Reading).where(Reading.recorded_at >= start, Reading.recorded_at <= now)
+    if checkpoint is not None:
+        stmt = stmt.where(Reading.checkpoint == checkpoint)
+    if not include_test:
+        stmt = stmt.where(Reading.source == "esp32")
+
+    stmt = stmt.order_by(Reading.recorded_at.asc(), Reading.id.asc())
+    rows = list(db.scalars(stmt).all())
+
+    bucket_seconds, points = bucket_readings(
+        rows, window_start=start, window_end=now, max_points=max_points
+    )
+    return SeriesResponse(
+        checkpoint=checkpoint,
+        range=range_key,
+        include_test=include_test,
+        bucket_seconds=bucket_seconds,
+        total_readings=len(rows),
+        points=points,
+    )

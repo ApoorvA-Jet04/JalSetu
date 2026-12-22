@@ -7,9 +7,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.database import init_db
+from app.routers.ai import router as ai_router
+from app.routers.alerts import router as alerts_router
+from app.routers.complaints import router as complaints_router
 from app.routers.devices import router as devices_router
 from app.routers.health import router as health_router
+from app.routers.passport import router as passport_router
 from app.routers.readings import router as readings_router
+from app.routers.thresholds import router as thresholds_router
 
 # Allows http://localhost:5173 plus local/private-network IPs (192.168.*, 10.*, 172.16-31.*)
 LOCAL_NETWORK_ORIGIN_REGEX = (
@@ -64,3 +69,8 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(readings_router)
 app.include_router(devices_router)
+app.include_router(thresholds_router)
+app.include_router(passport_router)
+app.include_router(alerts_router)
+app.include_router(ai_router)
+app.include_router(complaints_router)
