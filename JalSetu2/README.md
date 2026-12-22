@@ -87,4 +87,5 @@ npm run build
 - `frontend/src/styles.css` — Plain CSS, responsive from `360px` to desktop.
 - `tools/send_test_reading.py` — Sends one reading marked `source="test"`.
 - `tools/serial_bridge.py` — Reads `JS {...}` JSON lines over USB serial and posts them as `source="esp32"`.
+- `firmware/jalsetu_esp32/jalsetu_esp32.ino` — Arduino ESP32 sketch using fixed pins (`TDS GPIO34`, `turbidity GPIO35`, `DS18B20 GPIO4`) printing `JS {...}` JSON lines at `115200` baud.
 - `docs/api.md` & `docs/limitations.md` — API reference and known limitations.
