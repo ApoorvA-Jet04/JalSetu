@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 import math
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -10,6 +11,7 @@ from app.database import init_db
 from app.routers.ai import router as ai_router
 from app.routers.alerts import router as alerts_router
 from app.routers.complaints import router as complaints_router
+from app.routers.demo import router as demo_router
 from app.routers.devices import router as devices_router
 from app.routers.health import router as health_router
 from app.routers.passport import router as passport_router
@@ -58,9 +60,18 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
     )
 
 
+# Explicit production CORS origins (comma-separated, e.g. https://jalsetu.example.com)
+_RAW_ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "").strip()
+ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in _RAW_ALLOWED_ORIGINS.split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=LOCAL_NETWORK_ORIGIN_REGEX,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=None if ALLOWED_ORIGINS else LOCAL_NETWORK_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -74,3 +85,4 @@ app.include_router(passport_router)
 app.include_router(alerts_router)
 app.include_router(ai_router)
 app.include_router(complaints_router)
+app.include_router(demo_router)

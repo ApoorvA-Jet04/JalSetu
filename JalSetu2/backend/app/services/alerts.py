@@ -153,8 +153,69 @@ def save_alert_with_cooldown(
     return alert
 
 
+SUDDEN_TDS_DELTA = 100.0
+SUDDEN_TURBIDITY_V_DELTA = 0.75
+SUDDEN_TEMP_DELTA = 5.0
+
+
+def evaluate_sudden_change_alerts(
+    reading: Reading, previous: Reading | None
+) -> list[dict]:
+    """Flag abrupt jumps compared with the immediately prior real reading."""
+    if previous is None or previous.source != "esp32":
+        return []
+
+    alerts: list[dict] = []
+    tds_delta = reading.tds_ppm - previous.tds_ppm
+    if abs(tds_delta) >= SUDDEN_TDS_DELTA:
+        alerts.append(
+            {
+                "type": "STATISTICAL",
+                "severity": "inspect" if abs(tds_delta) >= 200.0 else "watch",
+                "checkpoint": reading.checkpoint,
+                "message": (
+                    f"Sudden TDS change ({tds_delta:+.1f} ppm) since reading #{previous.id}; "
+                    "verify probe stability and repeat reading"
+                ),
+                "reading_id": reading.id,
+            }
+        )
+
+    turb_delta = reading.turbidity_v - previous.turbidity_v
+    if abs(turb_delta) >= SUDDEN_TURBIDITY_V_DELTA:
+        alerts.append(
+            {
+                "type": "STATISTICAL",
+                "severity": "inspect" if abs(turb_delta) >= 1.25 else "watch",
+                "checkpoint": reading.checkpoint,
+                "message": (
+                    f"Sudden turbidity voltage change ({turb_delta:+.2f} V) since reading #{previous.id}; "
+                    "inspect sensor lens and water clarity"
+                ),
+                "reading_id": reading.id,
+            }
+        )
+
+    temp_delta = reading.temperature_c - previous.temperature_c
+    if abs(temp_delta) >= SUDDEN_TEMP_DELTA:
+        alerts.append(
+            {
+                "type": "STATISTICAL",
+                "severity": "watch",
+                "checkpoint": reading.checkpoint,
+                "message": (
+                    f"Sudden temperature change ({temp_delta:+.1f} °C) since reading #{previous.id}; "
+                    "verify DS18B20 probe immersion"
+                ),
+                "reading_id": reading.id,
+            }
+        )
+
+    return alerts
+
+
 def evaluate_and_save_alerts(db: Session, reading: Reading) -> list[Alert]:
-    """Run RULE, STATISTICAL, and AI checks for a real esp32 reading with cooldown."""
+    """Run RULE, STATISTICAL (rolling Z-score + sudden change), and AI checks with cooldown."""
     if reading.source != "esp32":
         return []
 
@@ -174,6 +235,7 @@ def evaluate_and_save_alerts(db: Session, reading: Reading) -> list[Alert]:
 
     candidates = evaluate_rule_alerts(reading, thresholds_by_param)
     candidates.extend(evaluate_statistical_alerts(reading, history))
+    candidates.extend(evaluate_sudden_change_alerts(reading, history[0] if history else None))
 
     ai_result = score_reading_if_trained(reading)
     if ai_result is not None and ai_result[0]:
@@ -205,4 +267,9 @@ def evaluate_and_save_alerts(db: Session, reading: Reading) -> list[Alert]:
 
     if created:
         db.commit()
+        from app.services.notifications import dispatch_alert_notification
+
+        for alert in created:
+            db.refresh(alert)
+            dispatch_alert_notification(alert)
     return created

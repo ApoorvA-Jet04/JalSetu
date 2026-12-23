@@ -155,3 +155,19 @@ class MaintenanceLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
+class FirebaseSync(Base):
+    __tablename__ = "firebase_sync"
+
+    firebase_key: Mapped[str] = mapped_column(
+        String(150), primary_key=True
+    )
+    reading_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("readings.id"),
+        nullable=False
+    )
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now
+    )

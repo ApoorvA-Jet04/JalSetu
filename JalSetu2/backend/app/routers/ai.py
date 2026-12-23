@@ -2,7 +2,11 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.services.ai_model import get_ai_status, train_ai_models
+from app.services.ai_model import (
+    generate_water_quality_insights,
+    get_ai_status,
+    train_ai_models,
+)
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
 
@@ -11,6 +15,12 @@ router = APIRouter(prefix="/api/ai", tags=["ai"])
 def ai_status(db: Session = Depends(get_db)) -> dict:
     """Return training status and real esp32 reading counts per checkpoint."""
     return get_ai_status(db)
+
+
+@router.get("/insights")
+def ai_insights(db: Session = Depends(get_db)) -> dict:
+    """Return explainable AI, statistical, and rule-based water-quality insights."""
+    return generate_water_quality_insights(db)
 
 
 @router.post("/train")

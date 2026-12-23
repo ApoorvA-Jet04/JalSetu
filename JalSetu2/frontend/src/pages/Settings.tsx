@@ -3,6 +3,7 @@ import {
   ParameterKey,
   Threshold,
   fetchThresholds,
+  parseUtcDate,
   resetThresholds,
   updateThresholds,
 } from "../api";
@@ -24,6 +25,7 @@ type FormRow = {
   inspect_low: string;
   inspect_high: string;
   label: string;
+  updated_at: string;
 };
 
 function toFormRow(item: Threshold): FormRow {
@@ -34,6 +36,7 @@ function toFormRow(item: Threshold): FormRow {
     inspect_low: item.inspect_low === null ? "" : String(item.inspect_low),
     inspect_high: item.inspect_high === null ? "" : String(item.inspect_high),
     label: item.label,
+    updated_at: item.updated_at,
   };
 }
 
@@ -89,6 +92,19 @@ export function Settings() {
         Number.isNaN(inspect_high)
       ) {
         setError(`Invalid number in ${PARAM_LABELS[row.parameter].title}. Leave blank for no limit.`);
+        return;
+      }
+
+      if (inspect_low !== null && watch_low !== null && inspect_low > watch_low) {
+        setError(`${PARAM_LABELS[row.parameter].title}: Inspect low must be <= Watch low.`);
+        return;
+      }
+      if (watch_low !== null && watch_high !== null && watch_low > watch_high) {
+        setError(`${PARAM_LABELS[row.parameter].title}: Watch low must be <= Watch high.`);
+        return;
+      }
+      if (watch_high !== null && inspect_high !== null && watch_high > inspect_high) {
+        setError(`${PARAM_LABELS[row.parameter].title}: Watch high must be <= Inspect high.`);
         return;
       }
 
@@ -164,6 +180,9 @@ export function Settings() {
                   <span className="tag-uncalibrated">{row.label}</span>
                 </div>
                 {meta.note && <p className="muted">{meta.note}</p>}
+                <p className="muted">
+                  Last updated: {parseUtcDate(row.updated_at)?.toLocaleString() ?? "—"}
+                </p>
 
                 <div className="threshold-grid">
                   <label className="field">

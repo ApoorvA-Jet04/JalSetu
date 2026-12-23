@@ -1,0 +1,28 @@
+# Secrets & credentials — NEVER commit these
+backend/firebase-service-account.json
+*.service-account.json
+.env
+backend/.env
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# Databases & local ML artifacts
+backend/jalsetu.db
+backend/jalsetu.db-*
+backend/app/models/*.joblib
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Vite
+node_modules/
+frontend/dist/
+
+# IDE / OS
+.vscode/
+.DS_Store
+Thumbs.db

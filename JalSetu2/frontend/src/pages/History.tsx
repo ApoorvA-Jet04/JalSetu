@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -13,9 +13,12 @@ import {
   CHECKPOINTS,
   CheckpointId,
   HistoryRange,
+  Reading,
   SeriesResponse,
   checkpointLabel,
+  fetchReadingHistory,
   fetchReadingSeries,
+  parseUtcDate,
 } from "../api";
 
 const RANGE_OPTIONS: { value: HistoryRange; label: string }[] = [
@@ -25,8 +28,8 @@ const RANGE_OPTIONS: { value: HistoryRange; label: string }[] = [
 ];
 
 function formatAxisTime(iso: string, range: HistoryRange): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
+  const d = parseUtcDate(iso);
+  if (!d) return "";
   if (range === "7d") {
     return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
@@ -78,7 +81,7 @@ function MetricChart({
               }}
             />
             <Tooltip
-              labelFormatter={(val: string) => new Date(val).toLocaleString()}
+              labelFormatter={(val: string) => parseUtcDate(val)?.toLocaleString() ?? val}
               formatter={(value: number) => [`${value} ${yLabel}`, title]}
             />
             <Line
@@ -100,35 +103,43 @@ export function History() {
   const [checkpoint, setCheckpoint] = useState<CheckpointId | "all">("all");
   const [range, setRange] = useState<HistoryRange>("24h");
   const [includeTest, setIncludeTest] = useState<boolean>(false);
+  const [fromTs, setFromTs] = useState<string>("");
+  const [toTs, setToTs] = useState<string>("");
   const [series, setSeries] = useState<SeriesResponse | null>(null);
+  const [recentReadings, setRecentReadings] = useState<Reading[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  const loadHistory = useCallback(async () => {
     setLoading(true);
     setError(null);
+    try {
+      const [seriesData, historyRows] = await Promise.all([
+        fetchReadingSeries({ checkpoint, range, includeTest }),
+        fetchReadingHistory({
+          checkpoint,
+          limit: 50,
+          includeTest,
+          fromTs: fromTs || undefined,
+          toTs: toTs || undefined,
+        }),
+      ]);
+      setSeries(seriesData);
+      setRecentReadings(historyRows);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? `Could not reach backend (${API_BASE_URL}): ${err.message}`
+          : "Could not load history."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [checkpoint, range, includeTest, fromTs, toTs]);
 
-    fetchReadingSeries({ checkpoint, range, includeTest })
-      .then((data) => {
-        if (active) setSeries(data);
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        setError(
-          err instanceof Error
-            ? `Could not reach backend (${API_BASE_URL}): ${err.message}`
-            : "Could not load history."
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [checkpoint, range, includeTest]);
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
 
   const hasTestPoints = series?.points.some((p) => p.has_test) ?? false;
 
@@ -183,6 +194,43 @@ export function History() {
           />
           <span>Include test data</span>
         </label>
+
+        <button type="button" className="btn-secondary" onClick={() => void loadHistory()}>
+          Refresh
+        </button>
+      </div>
+
+      <div className="panel controls-bar">
+        <label className="field-inline">
+          <span>From</span>
+          <input
+            type="datetime-local"
+            value={fromTs}
+            onChange={(e) => setFromTs(e.target.value)}
+          />
+        </label>
+
+        <label className="field-inline">
+          <span>To</span>
+          <input
+            type="datetime-local"
+            value={toTs}
+            onChange={(e) => setToTs(e.target.value)}
+          />
+        </label>
+
+        {(fromTs || toTs) && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setFromTs("");
+              setToTs("");
+            }}
+          >
+            Clear dates
+          </button>
+        )}
       </div>
 
       {error && <div className="error-banner">{error}</div>}
@@ -242,6 +290,53 @@ export function History() {
             range={range}
             points={series.points}
           />
+
+          <section className="panel">
+            <h2>Recent Historical Readings</h2>
+            <p className="muted">
+              Showing up to 50 most recent individual readings from SQLite.
+            </p>
+            {recentReadings.length === 0 ? (
+              <p className="muted" style={{ marginTop: 10 }}>
+                No individual readings found for the selected filters.
+              </p>
+            ) : (
+              <div className="table-wrap" style={{ marginTop: 10 }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Checkpoint</th>
+                      <th>Device</th>
+                      <th>TDS (ppm)</th>
+                      <th>Turbidity (V)</th>
+                      <th>NTU</th>
+                      <th>Temp (&deg;C)</th>
+                      <th>Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recentReadings.map((row) => (
+                      <tr key={row.id}>
+                        <td>{parseUtcDate(row.recorded_at)?.toLocaleString() ?? "—"}</td>
+                        <td>{checkpointLabel(row.checkpoint)}</td>
+                        <td><code>{row.device_id}</code></td>
+                        <td>{row.tds_ppm.toFixed(1)}</td>
+                        <td>{row.turbidity_v.toFixed(2)}</td>
+                        <td>{row.turbidity_ntu !== null ? row.turbidity_ntu.toFixed(2) : "—"}</td>
+                        <td>{row.temperature_c.toFixed(1)}</td>
+                        <td>
+                          <span className={row.source === "esp32" ? "badge badge-connected" : "badge badge-test"}>
+                            {row.source}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </>
       )}
     </section>

@@ -6,12 +6,18 @@ never invents, estimates, fills in, or modifies sensor values.
 """
 
 import argparse
+from datetime import datetime
 import json
 import time
 
 PREFIX = "JS "
 REQUIRED_FIELDS = ("device_id", "tds_ppm", "turbidity_v", "temperature_c")
 RETRY_SECONDS = 3
+
+
+def _log(message: str) -> None:
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(f"[{timestamp}] {message}", flush=True)
 
 
 def parse_line(line: str) -> dict | None:
@@ -56,7 +62,7 @@ def list_serial_ports() -> None:
         print(f"  {port.device} — {port.description}")
 
 
-def post_reading(url: str, reading: dict) -> None:
+def post_reading(url: str, reading: dict) -> bool:
     """POST a single parsed reading to the backend with source='esp32'."""
     import requests
 
@@ -66,24 +72,43 @@ def post_reading(url: str, reading: dict) -> None:
 
     try:
         response = requests.post(url, json=payload, timeout=10)
-        print(f"Reading: {payload} -> HTTP {response.status_code}")
-        if response.status_code >= 400:
-            print(f"  Backend response: {response.text}")
+        if 200 <= response.status_code < 300:
+            _log(
+                f"OK HTTP {response.status_code} | device={payload.get('device_id')} "
+                f"tds={payload.get('tds_ppm')} turb_v={payload.get('turbidity_v')} "
+                f"temp_c={payload.get('temperature_c')}"
+            )
+            return True
+        _log(
+            f"ERROR HTTP {response.status_code} for {payload} | "
+            f"Backend response: {response.text}"
+        )
+        return False
+    except requests.ConnectionError as exc:
+        _log(
+            f"ERROR Cannot reach backend at {url} ({exc}). "
+            "Make sure FastAPI is running on port 8000."
+        )
+        return False
+    except requests.Timeout:
+        _log(f"ERROR Timeout posting reading to {url} for {payload}.")
+        return False
     except requests.RequestException as exc:
-        print(f"POST failed for {payload}: {exc}")
+        _log(f"ERROR POST failed for {payload}: {exc}")
+        return False
 
 
 def run_bridge(port: str, baud: int, url: str) -> None:
     """Continuously read from USB serial and forward 'JS ' readings."""
     import serial
 
-    print(f"Starting serial bridge on {port} @ {baud} baud -> {url}")
-    print("Press Ctrl + C to stop.")
+    _log(f"Starting serial bridge on {port} @ {baud} baud -> {url}")
+    _log("Press Ctrl + C to stop.")
 
     while True:
         try:
             with serial.Serial(port, baudrate=baud, timeout=1) as ser:
-                print(f"Connected to {port}. Waiting for 'JS {{...}}' lines...")
+                _log(f"Connected to {port}. Waiting for 'JS {{...}}' lines...")
                 while True:
                     raw_line = ser.readline()
                     if not raw_line:
@@ -91,18 +116,34 @@ def run_bridge(port: str, baud: int, url: str) -> None:
                     text = raw_line.decode("utf-8", errors="ignore").strip()
                     reading = parse_line(text)
                     if reading is None:
+                        if text.startswith(PREFIX):
+                            _log(f"SKIP Invalid or incomplete 'JS ' reading line: {text}")
+                        elif text.startswith("SKIP:"):
+                            _log(f"ESP32 {text}")
                         continue
                     post_reading(url, reading)
         except serial.SerialException as exc:
-            print(
-                f"Cannot open {port} ({exc}). "
-                "Close the Arduino Serial Monitor or check the cable. "
-                f"Retrying in {RETRY_SECONDS} seconds..."
-            )
+            err_text = str(exc)
+            if "PermissionError" in err_text or "Access is denied" in err_text:
+                _log(
+                    f"ERROR {port} is locked by another program (Access is denied). "
+                    "Close Arduino IDE Serial Monitor or any other running serial_bridge.py, "
+                    f"then wait — retrying in {RETRY_SECONDS}s..."
+                )
+            else:
+                _log(
+                    f"ERROR Cannot open {port} ({exc}). "
+                    "Check the USB cable and COM port number. "
+                    f"Retrying in {RETRY_SECONDS}s..."
+                )
+            list_serial_ports()
             time.sleep(RETRY_SECONDS)
         except KeyboardInterrupt:
-            print("\nSerial bridge stopped.")
+            _log("Serial bridge stopped.")
             break
+        except Exception as exc:
+            _log(f"ERROR Unexpected serial bridge error: {type(exc).__name__}: {exc}")
+            time.sleep(RETRY_SECONDS)
 
 
 def main() -> None:

@@ -9,6 +9,7 @@ import {
   checkpointLabel,
   fetchAiStatus,
   fetchAlerts,
+  parseUtcDate,
   trainAiModels,
 } from "../api";
 
@@ -28,6 +29,7 @@ function alertTypeClass(type: AlertType): string {
 export function Alerts() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<AlertType | "ALL">("ALL");
+  const [unackOnly, setUnackOnly] = useState<boolean>(false);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [aiStatus, setAiStatus] = useState<AiStatusResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -38,7 +40,7 @@ export function Alerts() {
   const loadAll = useCallback(async () => {
     try {
       const [alertList, status] = await Promise.all([
-        fetchAlerts(filter),
+        fetchAlerts(filter, unackOnly),
         fetchAiStatus(),
       ]);
       setAlerts(alertList);
@@ -53,7 +55,7 @@ export function Alerts() {
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, unackOnly]);
 
   useEffect(() => {
     setLoading(true);
@@ -142,17 +144,32 @@ export function Alerts() {
         )}
       </section>
 
-      <div className="range-group" role="group" aria-label="Filter alerts by type">
-        {TYPE_FILTERS.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            className={filter === opt.value ? "range-btn active" : "range-btn"}
-            onClick={() => setFilter(opt.value)}
-          >
-            {opt.label}
-          </button>
-        ))}
+      <div className="toolbar">
+        <div className="range-group" role="group" aria-label="Filter alerts by type">
+          {TYPE_FILTERS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className={filter === opt.value ? "range-btn active" : "range-btn"}
+              onClick={() => setFilter(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <label className="toggle-label">
+          <input
+            type="checkbox"
+            checked={unackOnly}
+            onChange={(e) => setUnackOnly(e.target.checked)}
+          />
+          <span>Unacknowledged only</span>
+        </label>
+
+        <button type="button" className="btn-secondary" onClick={() => void loadAll()}>
+          Refresh
+        </button>
       </div>
 
       {loading ? (
@@ -187,10 +204,15 @@ export function Alerts() {
                   </span>
                   <strong>{checkpointLabel(alert.checkpoint)}</strong>
                 </div>
-                <span className="muted">{new Date(alert.created_at).toLocaleString()}</span>
+                <span className="muted">
+                  {parseUtcDate(alert.created_at)?.toLocaleString() ?? "—"}
+                </span>
               </div>
 
               <p className="alert-message">{alert.message}</p>
+              {alert.reading_id !== null && (
+                <p className="muted">Triggered by reading #{alert.reading_id}</p>
+              )}
 
               <div className="alert-foot">
                 <button

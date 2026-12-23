@@ -1,0 +1,6 @@
+checkpoint,record_count,anomaly_count,tds_min,tds_avg,tds_max,turbidity_v_min,turbidity_v_avg,turbidity_v_max,temp_min,temp_avg,temp_max,source
+water_source,360,0,116.93,187.32,220.11,3.329,3.471,3.703,19.57,21.97,24.35,simulated
+tanker,344,58,222.04,336.0,841.14,1.253,2.877,3.288,23.36,25.91,30.57,simulated
+underground_sump,360,104,265.16,376.58,929.37,1.004,2.679,3.074,20.44,23.38,28.14,simulated
+overhead_tank,351,104,297.88,424.48,1020.98,0.741,2.47,2.93,25.15,27.88,32.85,simulated
+building_outlet,360,104,311.12,460.92,1109.18,0.501,2.319,2.839,23.44,26.4,31.15,simulated

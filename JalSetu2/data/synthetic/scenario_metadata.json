@@ -1,0 +1,97 @@
+{
+  "dataset_name": "JalSetu2 30-Day Synthetic Water Quality Dataset",
+  "source": "simulated",
+  "disclaimer": "ALL RECORDS ARE SYNTHETIC/SIMULATED FOR DEMONSTRATION AND PIPELINE TESTING ONLY. Never represent these records as actual ESP32 measurements or verified hardware tests.",
+  "seed": 42,
+  "days": 30,
+  "interval_hours": 2,
+  "start_timestamp": "2026-11-23T00:00:00+00:00",
+  "end_timestamp": "2026-12-22T22:00:00+00:00",
+  "total_records": 1775,
+  "checkpoints": [
+    "water_source",
+    "tanker",
+    "underground_sump",
+    "overhead_tank",
+    "building_outlet"
+  ],
+  "records_per_checkpoint": {
+    "water_source": 360,
+    "tanker": 344,
+    "underground_sump": 360,
+    "overhead_tank": 351,
+    "building_outlet": 360
+  },
+  "scenarios": [
+    {
+      "scenario": "normal",
+      "start_day": 0,
+      "end_day": 9,
+      "description": "Stable baseline water-quality readings with mild diurnal temperature variation and natural sensor noise.",
+      "record_count": 600
+    },
+    {
+      "scenario": "gradual_deterioration",
+      "start_day": 10,
+      "end_day": 16,
+      "description": "Progressive TDS increase and turbidity voltage drop across downstream storage stages (tanker -> building_outlet).",
+      "record_count": 420
+    },
+    {
+      "scenario": "sudden_deterioration",
+      "start_day": 17,
+      "end_day": 19,
+      "description": "Abrupt contamination-like disturbance (sharp TDS rise and turbidity voltage drop) starting at tanker and propagating downstream.",
+      "record_count": 180
+    },
+    {
+      "scenario": "recovery",
+      "start_day": 20,
+      "end_day": 23,
+      "description": "Gradual return toward baseline following a simulated maintenance/cleaning and flushing event.",
+      "record_count": 240
+    },
+    {
+      "scenario": "sensor_failure",
+      "start_day": 24,
+      "end_day": 25,
+      "description": "Simulated device disconnection and missing readings (dropped records) on tanker and overhead_tank.",
+      "record_count": 95
+    },
+    {
+      "scenario": "checkpoint_comparison",
+      "start_day": 26,
+      "end_day": 29,
+      "description": "Steady operation highlighting distinct baseline quality profiles across all five checkpoints.",
+      "record_count": 240
+    }
+  ],
+  "turbidity_ntu_note": "turbidity_ntu is set to null for all records because no unit-specific turbidity calibration curve has been verified for this project (see docs/limitations.md).",
+  "baseline_profiles": {
+    "water_source": {
+      "tds": 195.0,
+      "turb_v": 3.45,
+      "temp": 22.0
+    },
+    "tanker": {
+      "tds": 265.0,
+      "turb_v": 3.1,
+      "temp": 25.5
+    },
+    "underground_sump": {
+      "tds": 290.0,
+      "turb_v": 2.95,
+      "temp": 23.0
+    },
+    "overhead_tank": {
+      "tds": 315.0,
+      "turb_v": 2.8,
+      "temp": 27.5
+    },
+    "building_outlet": {
+      "tds": 335.0,
+      "turb_v": 2.7,
+      "temp": 26.0
+    }
+  }
+}

@@ -1,0 +1,1046 @@
+{
+  "dataset": "24-hour 5-checkpoint synthetic validation dataset",
+  "source": "simulated",
+  "total_records": 1440,
+  "records_per_checkpoint": 288,
+  "interval_minutes": 5,
+  "algorithm": "IsolationForest(random_state=42, contamination=0.05) trained chronologically on first 100 baseline samples per checkpoint.",
+  "note": "All values are SIMULATED. Turbidity NTU is null (uncalibrated). Never represents real ESP32 hardware tests.",
+  "checkpoints": [
+    {
+      "checkpoint": "water_source",
+      "record_count": 288,
+      "expected_count": 288,
+      "completeness_pct": 100.0,
+      "tds_ppm": {
+        "min": 172.51,
+        "max": 202.25,
+        "avg": 190.12,
+        "median": 189.62,
+        "std": 5.79
+      },
+      "turbidity_v": {
+        "min": 3.362,
+        "max": 3.536,
+        "avg": 3.448,
+        "median": 3.447,
+        "std": 0.031
+      },
+      "temperature_c": {
+        "min": 20.02,
+        "max": 24.15,
+        "avg": 22.0,
+        "median": 22.04,
+        "std": 1.18
+      },
+      "sudden_change_count": 0,
+      "isolation_forest_flagged": 28,
+      "risk_score_0_100": 18,
+      "hourly_averages": [
+        {
+          "hour_start": "2026-12-22T04:00:00+00:00",
+          "tds_ppm": 193.11,
+          "turbidity_v": 3.483,
+          "temperature_c": 20.73,
+          "count": 3
+        },
+        {
+          "hour_start": "2026-12-22T05:00:00+00:00",
+          "tds_ppm": 190.31,
+          "turbidity_v": 3.468,
+          "temperature_c": 21.0,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T06:00:00+00:00",
+          "tds_ppm": 190.46,
+          "turbidity_v": 3.429,
+          "temperature_c": 21.42,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T07:00:00+00:00",
+          "tds_ppm": 191.62,
+          "turbidity_v": 3.449,
+          "temperature_c": 21.83,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T08:00:00+00:00",
+          "tds_ppm": 191.01,
+          "turbidity_v": 3.445,
+          "temperature_c": 22.25,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T09:00:00+00:00",
+          "tds_ppm": 188.32,
+          "turbidity_v": 3.446,
+          "temperature_c": 22.66,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T10:00:00+00:00",
+          "tds_ppm": 188.49,
+          "turbidity_v": 3.449,
+          "temperature_c": 22.97,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T11:00:00+00:00",
+          "tds_ppm": 187.88,
+          "turbidity_v": 3.469,
+          "temperature_c": 23.34,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T12:00:00+00:00",
+          "tds_ppm": 191.51,
+          "turbidity_v": 3.451,
+          "temperature_c": 23.5,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T13:00:00+00:00",
+          "tds_ppm": 190.86,
+          "turbidity_v": 3.474,
+          "temperature_c": 23.52,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T14:00:00+00:00",
+          "tds_ppm": 191.89,
+          "turbidity_v": 3.447,
+          "temperature_c": 23.75,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T15:00:00+00:00",
+          "tds_ppm": 192.38,
+          "turbidity_v": 3.436,
+          "temperature_c": 23.4,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T16:00:00+00:00",
+          "tds_ppm": 188.49,
+          "turbidity_v": 3.448,
+          "temperature_c": 23.29,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T17:00:00+00:00",
+          "tds_ppm": 189.81,
+          "turbidity_v": 3.442,
+          "temperature_c": 22.97,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T18:00:00+00:00",
+          "tds_ppm": 189.55,
+          "turbidity_v": 3.453,
+          "temperature_c": 22.51,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T19:00:00+00:00",
+          "tds_ppm": 190.49,
+          "turbidity_v": 3.446,
+          "temperature_c": 22.18,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T20:00:00+00:00",
+          "tds_ppm": 191.55,
+          "turbidity_v": 3.457,
+          "temperature_c": 21.94,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T21:00:00+00:00",
+          "tds_ppm": 190.17,
+          "turbidity_v": 3.436,
+          "temperature_c": 21.47,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T22:00:00+00:00",
+          "tds_ppm": 190.78,
+          "turbidity_v": 3.438,
+          "temperature_c": 21.02,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T23:00:00+00:00",
+          "tds_ppm": 192.95,
+          "turbidity_v": 3.45,
+          "temperature_c": 20.71,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T00:00:00+00:00",
+          "tds_ppm": 189.57,
+          "turbidity_v": 3.424,
+          "temperature_c": 20.49,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T01:00:00+00:00",
+          "tds_ppm": 188.19,
+          "turbidity_v": 3.455,
+          "temperature_c": 20.32,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T02:00:00+00:00",
+          "tds_ppm": 187.25,
+          "turbidity_v": 3.431,
+          "temperature_c": 20.43,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T03:00:00+00:00",
+          "tds_ppm": 189.55,
+          "turbidity_v": 3.449,
+          "temperature_c": 20.54,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T04:00:00+00:00",
+          "tds_ppm": 188.63,
+          "turbidity_v": 3.439,
+          "temperature_c": 20.59,
+          "count": 9
+        }
+      ]
+    },
+    {
+      "checkpoint": "tanker",
+      "record_count": 288,
+      "expected_count": 288,
+      "completeness_pct": 100.0,
+      "tds_ppm": {
+        "min": 243.32,
+        "max": 549.63,
+        "avg": 294.44,
+        "median": 263.06,
+        "std": 71.93
+      },
+      "turbidity_v": {
+        "min": 1.925,
+        "max": 3.126,
+        "avg": 2.92,
+        "median": 3.033,
+        "std": 0.271
+      },
+      "temperature_c": {
+        "min": 22.67,
+        "max": 28.61,
+        "avg": 24.99,
+        "median": 24.82,
+        "std": 1.48
+      },
+      "sudden_change_count": 1,
+      "isolation_forest_flagged": 112,
+      "risk_score_0_100": 70,
+      "hourly_averages": [
+        {
+          "hour_start": "2026-12-22T04:00:00+00:00",
+          "tds_ppm": 258.35,
+          "turbidity_v": 3.072,
+          "temperature_c": 23.51,
+          "count": 3
+        },
+        {
+          "hour_start": "2026-12-22T05:00:00+00:00",
+          "tds_ppm": 259.2,
+          "turbidity_v": 3.051,
+          "temperature_c": 23.72,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T06:00:00+00:00",
+          "tds_ppm": 260.48,
+          "turbidity_v": 3.058,
+          "temperature_c": 24.19,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T07:00:00+00:00",
+          "tds_ppm": 259.53,
+          "turbidity_v": 3.051,
+          "temperature_c": 24.68,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T08:00:00+00:00",
+          "tds_ppm": 258.01,
+          "turbidity_v": 3.041,
+          "temperature_c": 24.98,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T09:00:00+00:00",
+          "tds_ppm": 258.85,
+          "turbidity_v": 3.047,
+          "temperature_c": 25.32,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T10:00:00+00:00",
+          "tds_ppm": 260.59,
+          "turbidity_v": 3.057,
+          "temperature_c": 25.77,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T11:00:00+00:00",
+          "tds_ppm": 260.51,
+          "turbidity_v": 3.062,
+          "temperature_c": 26.05,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T12:00:00+00:00",
+          "tds_ppm": 258.58,
+          "turbidity_v": 3.055,
+          "temperature_c": 26.34,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T13:00:00+00:00",
+          "tds_ppm": 260.91,
+          "turbidity_v": 3.046,
+          "temperature_c": 26.52,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T14:00:00+00:00",
+          "tds_ppm": 265.0,
+          "turbidity_v": 3.038,
+          "temperature_c": 26.32,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T15:00:00+00:00",
+          "tds_ppm": 428.86,
+          "turbidity_v": 2.412,
+          "temperature_c": 27.59,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T16:00:00+00:00",
+          "tds_ppm": 533.26,
+          "turbidity_v": 2.016,
+          "temperature_c": 28.25,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T17:00:00+00:00",
+          "tds_ppm": 412.01,
+          "turbidity_v": 2.473,
+          "temperature_c": 26.95,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T18:00:00+00:00",
+          "tds_ppm": 345.42,
+          "turbidity_v": 2.742,
+          "temperature_c": 25.51,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T19:00:00+00:00",
+          "tds_ppm": 337.94,
+          "turbidity_v": 2.778,
+          "temperature_c": 25.01,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T20:00:00+00:00",
+          "tds_ppm": 308.96,
+          "turbidity_v": 2.877,
+          "temperature_c": 24.7,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T21:00:00+00:00",
+          "tds_ppm": 279.23,
+          "turbidity_v": 2.968,
+          "temperature_c": 24.06,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T22:00:00+00:00",
+          "tds_ppm": 261.55,
+          "turbidity_v": 3.037,
+          "temperature_c": 23.76,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T23:00:00+00:00",
+          "tds_ppm": 262.31,
+          "turbidity_v": 3.054,
+          "temperature_c": 23.66,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T00:00:00+00:00",
+          "tds_ppm": 256.74,
+          "turbidity_v": 3.032,
+          "temperature_c": 23.2,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T01:00:00+00:00",
+          "tds_ppm": 260.18,
+          "turbidity_v": 3.058,
+          "temperature_c": 23.25,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T02:00:00+00:00",
+          "tds_ppm": 256.93,
+          "turbidity_v": 3.045,
+          "temperature_c": 23.23,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T03:00:00+00:00",
+          "tds_ppm": 262.7,
+          "turbidity_v": 3.042,
+          "temperature_c": 23.36,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T04:00:00+00:00",
+          "tds_ppm": 259.03,
+          "turbidity_v": 3.029,
+          "temperature_c": 23.37,
+          "count": 9
+        }
+      ]
+    },
+    {
+      "checkpoint": "underground_sump",
+      "record_count": 288,
+      "expected_count": 288,
+      "completeness_pct": 100.0,
+      "tds_ppm": {
+        "min": 269.85,
+        "max": 621.59,
+        "avg": 323.98,
+        "median": 288.96,
+        "std": 82.7
+      },
+      "turbidity_v": {
+        "min": 1.701,
+        "max": 3.004,
+        "avg": 2.761,
+        "median": 2.883,
+        "std": 0.297
+      },
+      "temperature_c": {
+        "min": 20.96,
+        "max": 26.96,
+        "avg": 23.39,
+        "median": 23.21,
+        "std": 1.46
+      },
+      "sudden_change_count": 1,
+      "isolation_forest_flagged": 96,
+      "risk_score_0_100": 60,
+      "hourly_averages": [
+        {
+          "hour_start": "2026-12-22T04:00:00+00:00",
+          "tds_ppm": 279.78,
+          "turbidity_v": 2.893,
+          "temperature_c": 22.08,
+          "count": 3
+        },
+        {
+          "hour_start": "2026-12-22T05:00:00+00:00",
+          "tds_ppm": 286.36,
+          "turbidity_v": 2.892,
+          "temperature_c": 22.14,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T06:00:00+00:00",
+          "tds_ppm": 283.93,
+          "turbidity_v": 2.892,
+          "temperature_c": 22.59,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T07:00:00+00:00",
+          "tds_ppm": 286.47,
+          "turbidity_v": 2.906,
+          "temperature_c": 23.02,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T08:00:00+00:00",
+          "tds_ppm": 284.64,
+          "turbidity_v": 2.909,
+          "temperature_c": 23.35,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T09:00:00+00:00",
+          "tds_ppm": 281.1,
+          "turbidity_v": 2.906,
+          "temperature_c": 23.7,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T10:00:00+00:00",
+          "tds_ppm": 286.57,
+          "turbidity_v": 2.893,
+          "temperature_c": 24.11,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T11:00:00+00:00",
+          "tds_ppm": 284.57,
+          "turbidity_v": 2.908,
+          "temperature_c": 24.45,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T12:00:00+00:00",
+          "tds_ppm": 282.37,
+          "turbidity_v": 2.904,
+          "temperature_c": 24.65,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T13:00:00+00:00",
+          "tds_ppm": 286.03,
+          "turbidity_v": 2.913,
+          "temperature_c": 24.69,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T14:00:00+00:00",
+          "tds_ppm": 293.63,
+          "turbidity_v": 2.881,
+          "temperature_c": 24.82,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T15:00:00+00:00",
+          "tds_ppm": 484.48,
+          "turbidity_v": 2.202,
+          "temperature_c": 25.93,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T16:00:00+00:00",
+          "tds_ppm": 603.62,
+          "turbidity_v": 1.758,
+          "temperature_c": 26.75,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T17:00:00+00:00",
+          "tds_ppm": 462.2,
+          "turbidity_v": 2.273,
+          "temperature_c": 25.38,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T18:00:00+00:00",
+          "tds_ppm": 371.69,
+          "turbidity_v": 2.581,
+          "temperature_c": 23.82,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T19:00:00+00:00",
+          "tds_ppm": 359.32,
+          "turbidity_v": 2.62,
+          "temperature_c": 23.48,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T20:00:00+00:00",
+          "tds_ppm": 333.57,
+          "turbidity_v": 2.723,
+          "temperature_c": 23.07,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T21:00:00+00:00",
+          "tds_ppm": 306.66,
+          "turbidity_v": 2.812,
+          "temperature_c": 22.65,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T22:00:00+00:00",
+          "tds_ppm": 288.08,
+          "turbidity_v": 2.888,
+          "temperature_c": 22.33,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T23:00:00+00:00",
+          "tds_ppm": 285.22,
+          "turbidity_v": 2.898,
+          "temperature_c": 21.83,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T00:00:00+00:00",
+          "tds_ppm": 287.76,
+          "turbidity_v": 2.903,
+          "temperature_c": 21.78,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T01:00:00+00:00",
+          "tds_ppm": 284.02,
+          "turbidity_v": 2.909,
+          "temperature_c": 21.64,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T02:00:00+00:00",
+          "tds_ppm": 285.53,
+          "turbidity_v": 2.897,
+          "temperature_c": 21.72,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T03:00:00+00:00",
+          "tds_ppm": 284.0,
+          "turbidity_v": 2.889,
+          "temperature_c": 21.66,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T04:00:00+00:00",
+          "tds_ppm": 284.96,
+          "turbidity_v": 2.901,
+          "temperature_c": 21.83,
+          "count": 9
+        }
+      ]
+    },
+    {
+      "checkpoint": "overhead_tank",
+      "record_count": 288,
+      "expected_count": 288,
+      "completeness_pct": 100.0,
+      "tds_ppm": {
+        "min": 292.73,
+        "max": 689.07,
+        "avg": 352.81,
+        "median": 313.67,
+        "std": 93.33
+      },
+      "turbidity_v": {
+        "min": 1.396,
+        "max": 2.851,
+        "avg": 2.599,
+        "median": 2.736,
+        "std": 0.328
+      },
+      "temperature_c": {
+        "min": 24.8,
+        "max": 30.83,
+        "avg": 26.99,
+        "median": 26.9,
+        "std": 1.48
+      },
+      "sudden_change_count": 2,
+      "isolation_forest_flagged": 104,
+      "risk_score_0_100": 65,
+      "hourly_averages": [
+        {
+          "hour_start": "2026-12-22T04:00:00+00:00",
+          "tds_ppm": 310.26,
+          "turbidity_v": 2.736,
+          "temperature_c": 25.63,
+          "count": 3
+        },
+        {
+          "hour_start": "2026-12-22T05:00:00+00:00",
+          "tds_ppm": 310.14,
+          "turbidity_v": 2.754,
+          "temperature_c": 25.85,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T06:00:00+00:00",
+          "tds_ppm": 311.08,
+          "turbidity_v": 2.769,
+          "temperature_c": 26.09,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T07:00:00+00:00",
+          "tds_ppm": 309.0,
+          "turbidity_v": 2.749,
+          "temperature_c": 26.62,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T08:00:00+00:00",
+          "tds_ppm": 312.95,
+          "turbidity_v": 2.76,
+          "temperature_c": 27.07,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T09:00:00+00:00",
+          "tds_ppm": 310.14,
+          "turbidity_v": 2.758,
+          "temperature_c": 27.36,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T10:00:00+00:00",
+          "tds_ppm": 310.42,
+          "turbidity_v": 2.734,
+          "temperature_c": 27.79,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T11:00:00+00:00",
+          "tds_ppm": 311.0,
+          "turbidity_v": 2.745,
+          "temperature_c": 27.96,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T12:00:00+00:00",
+          "tds_ppm": 310.87,
+          "turbidity_v": 2.74,
+          "temperature_c": 28.41,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T13:00:00+00:00",
+          "tds_ppm": 311.46,
+          "turbidity_v": 2.743,
+          "temperature_c": 28.29,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T14:00:00+00:00",
+          "tds_ppm": 315.14,
+          "turbidity_v": 2.73,
+          "temperature_c": 28.51,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T15:00:00+00:00",
+          "tds_ppm": 534.29,
+          "turbidity_v": 1.975,
+          "temperature_c": 29.68,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T16:00:00+00:00",
+          "tds_ppm": 672.4,
+          "turbidity_v": 1.483,
+          "temperature_c": 30.31,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T17:00:00+00:00",
+          "tds_ppm": 510.47,
+          "turbidity_v": 2.042,
+          "temperature_c": 28.86,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T18:00:00+00:00",
+          "tds_ppm": 392.59,
+          "turbidity_v": 2.447,
+          "temperature_c": 27.38,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T19:00:00+00:00",
+          "tds_ppm": 384.61,
+          "turbidity_v": 2.487,
+          "temperature_c": 27.01,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T20:00:00+00:00",
+          "tds_ppm": 360.13,
+          "turbidity_v": 2.56,
+          "temperature_c": 26.65,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T21:00:00+00:00",
+          "tds_ppm": 331.72,
+          "turbidity_v": 2.671,
+          "temperature_c": 26.11,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T22:00:00+00:00",
+          "tds_ppm": 315.07,
+          "turbidity_v": 2.748,
+          "temperature_c": 25.89,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T23:00:00+00:00",
+          "tds_ppm": 313.48,
+          "turbidity_v": 2.751,
+          "temperature_c": 25.46,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T00:00:00+00:00",
+          "tds_ppm": 311.16,
+          "turbidity_v": 2.757,
+          "temperature_c": 25.37,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T01:00:00+00:00",
+          "tds_ppm": 309.48,
+          "turbidity_v": 2.741,
+          "temperature_c": 25.12,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T02:00:00+00:00",
+          "tds_ppm": 306.37,
+          "turbidity_v": 2.744,
+          "temperature_c": 25.23,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T03:00:00+00:00",
+          "tds_ppm": 306.57,
+          "turbidity_v": 2.751,
+          "temperature_c": 25.33,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T04:00:00+00:00",
+          "tds_ppm": 305.89,
+          "turbidity_v": 2.747,
+          "temperature_c": 25.37,
+          "count": 9
+        }
+      ]
+    },
+    {
+      "checkpoint": "building_outlet",
+      "record_count": 288,
+      "expected_count": 288,
+      "completeness_pct": 100.0,
+      "tds_ppm": {
+        "min": 307.46,
+        "max": 756.77,
+        "avg": 377.37,
+        "median": 333.5,
+        "std": 103.85
+      },
+      "turbidity_v": {
+        "min": 1.205,
+        "max": 2.729,
+        "avg": 2.49,
+        "median": 2.636,
+        "std": 0.358
+      },
+      "temperature_c": {
+        "min": 23.33,
+        "max": 29.37,
+        "avg": 25.67,
+        "median": 25.48,
+        "std": 1.45
+      },
+      "sudden_change_count": 5,
+      "isolation_forest_flagged": 107,
+      "risk_score_0_100": 67,
+      "hourly_averages": [
+        {
+          "hour_start": "2026-12-22T04:00:00+00:00",
+          "tds_ppm": 320.49,
+          "turbidity_v": 2.627,
+          "temperature_c": 24.4,
+          "count": 3
+        },
+        {
+          "hour_start": "2026-12-22T05:00:00+00:00",
+          "tds_ppm": 328.96,
+          "turbidity_v": 2.638,
+          "temperature_c": 24.41,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T06:00:00+00:00",
+          "tds_ppm": 330.83,
+          "turbidity_v": 2.661,
+          "temperature_c": 24.85,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T07:00:00+00:00",
+          "tds_ppm": 329.46,
+          "turbidity_v": 2.658,
+          "temperature_c": 25.17,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T08:00:00+00:00",
+          "tds_ppm": 334.31,
+          "turbidity_v": 2.661,
+          "temperature_c": 25.68,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T09:00:00+00:00",
+          "tds_ppm": 330.05,
+          "turbidity_v": 2.654,
+          "temperature_c": 26.09,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T10:00:00+00:00",
+          "tds_ppm": 333.35,
+          "turbidity_v": 2.669,
+          "temperature_c": 26.4,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T11:00:00+00:00",
+          "tds_ppm": 328.51,
+          "turbidity_v": 2.648,
+          "temperature_c": 26.76,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T12:00:00+00:00",
+          "tds_ppm": 330.7,
+          "turbidity_v": 2.64,
+          "temperature_c": 26.9,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T13:00:00+00:00",
+          "tds_ppm": 330.51,
+          "turbidity_v": 2.663,
+          "temperature_c": 27.03,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T14:00:00+00:00",
+          "tds_ppm": 338.44,
+          "turbidity_v": 2.622,
+          "temperature_c": 27.11,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T15:00:00+00:00",
+          "tds_ppm": 579.49,
+          "turbidity_v": 1.792,
+          "temperature_c": 28.13,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T16:00:00+00:00",
+          "tds_ppm": 734.88,
+          "turbidity_v": 1.264,
+          "temperature_c": 28.95,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T17:00:00+00:00",
+          "tds_ppm": 556.09,
+          "turbidity_v": 1.874,
+          "temperature_c": 27.59,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T18:00:00+00:00",
+          "tds_ppm": 415.56,
+          "turbidity_v": 2.331,
+          "temperature_c": 26.12,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T19:00:00+00:00",
+          "tds_ppm": 403.03,
+          "turbidity_v": 2.372,
+          "temperature_c": 25.66,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T20:00:00+00:00",
+          "tds_ppm": 382.33,
+          "turbidity_v": 2.485,
+          "temperature_c": 25.29,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T21:00:00+00:00",
+          "tds_ppm": 353.33,
+          "turbidity_v": 2.567,
+          "temperature_c": 24.79,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T22:00:00+00:00",
+          "tds_ppm": 329.97,
+          "turbidity_v": 2.659,
+          "temperature_c": 24.59,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-22T23:00:00+00:00",
+          "tds_ppm": 334.74,
+          "turbidity_v": 2.638,
+          "temperature_c": 24.31,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T00:00:00+00:00",
+          "tds_ppm": 331.69,
+          "turbidity_v": 2.651,
+          "temperature_c": 24.06,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T01:00:00+00:00",
+          "tds_ppm": 330.4,
+          "turbidity_v": 2.652,
+          "temperature_c": 23.87,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T02:00:00+00:00",
+          "tds_ppm": 330.07,
+          "turbidity_v": 2.651,
+          "temperature_c": 23.86,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T03:00:00+00:00",
+          "tds_ppm": 330.85,
+          "turbidity_v": 2.656,
+          "temperature_c": 24.12,
+          "count": 12
+        },
+        {
+          "hour_start": "2026-12-23T04:00:00+00:00",
+          "tds_ppm": 332.22,
+          "turbidity_v": 2.658,
+          "temperature_c": 24.18,
+          "count": 9
+        }
+      ]
+    }
+  ]
+}

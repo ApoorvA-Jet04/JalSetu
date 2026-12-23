@@ -14,13 +14,13 @@ import {
   createComplaint,
   fetchComplaintDetail,
   fetchComplaints,
+  parseUtcDate,
   transitionComplaintStatus,
 } from "../api";
 
 function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  const d = parseUtcDate(iso);
+  if (!d) return "—";
   return d.toLocaleString();
 }
 
@@ -294,6 +294,10 @@ export function Complaints() {
           />
           <span>Overdue only</span>
         </label>
+
+        <button type="button" className="btn-secondary" onClick={() => void loadList()}>
+          Refresh
+        </button>
       </div>
 
       {loading ? (

@@ -17,6 +17,11 @@ from app.schemas import (
 )
 from app.services.alerts import evaluate_and_save_alerts
 from app.services.bucketing import RANGE_DURATIONS, bucket_readings
+from app.services.firebase_sync import (
+    get_firebase_sync_status,
+    push_reading_to_firebase,
+    sync_firebase_readings,
+)
 
 router = APIRouter(prefix="/api/readings", tags=["readings"])
 
@@ -70,6 +75,7 @@ def create_reading(payload: ReadingCreate, db: Session = Depends(get_db)) -> Rea
 
     if reading.source == "esp32":
         evaluate_and_save_alerts(db, reading)
+        push_reading_to_firebase(db, reading)
 
     return reading
 
@@ -153,3 +159,12 @@ def get_reading_series(
         total_readings=len(rows),
         points=points,
     )
+@router.get("/firebase-status")
+def firebase_status(db: Session = Depends(get_db)) -> dict:
+    """Return Firebase synchronization health and pending upload count."""
+    return get_firebase_sync_status(db)
+
+
+@router.post("/sync-firebase")
+def sync_from_firebase(db: Session = Depends(get_db)):
+    return sync_firebase_readings(db)

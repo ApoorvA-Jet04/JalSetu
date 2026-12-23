@@ -1,8 +1,8 @@
 import math
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_serializer, field_validator
 
 from app.models import CHECKPOINTS
 
@@ -74,6 +74,14 @@ class ReadingCreate(BaseModel):
         return value
 
 
+def _as_utc_iso(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc).isoformat()
+    return value.astimezone(timezone.utc).isoformat()
+
+
 class ReadingOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -87,6 +95,10 @@ class ReadingOut(BaseModel):
     source: str
     recorded_at: datetime
 
+    @field_serializer("recorded_at")
+    def serialize_recorded_at(self, value: datetime) -> str:
+        return _as_utc_iso(value) or value.isoformat()
+
 
 class DeviceCheckpointUpdate(BaseModel):
     active_checkpoint: CheckpointLiteral
@@ -98,6 +110,10 @@ class DeviceOut(BaseModel):
     device_id: str
     active_checkpoint: str
     last_seen_at: datetime | None
+
+    @field_serializer("last_seen_at")
+    def serialize_last_seen_at(self, value: datetime | None) -> str | None:
+        return _as_utc_iso(value)
 
 
 class LatestResponse(BaseModel):

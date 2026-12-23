@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   API_BASE_URL,
+  AiInsightsResponse,
   CHECKPOINTS,
   CheckpointId,
+  FirebaseSyncStatus,
+  HealthResponse,
   LatestResponse,
   LimitStatus,
   ParameterKey,
@@ -11,8 +14,13 @@ import {
   Threshold,
   checkpointLabel,
   evaluateParameterStatus,
+  fetchAiInsights,
+  fetchFirebaseSyncStatus,
+  fetchHealth,
   fetchLatestReadings,
   fetchThresholds,
+  parseUtcDate,
+  triggerFirebaseSync,
   updateDeviceCheckpoint,
 } from "../api";
 
@@ -24,10 +32,13 @@ type ConnectionState = "Connected" | "Waiting for data" | "Disconnected";
 function pickLatestReading(data: LatestResponse | null): Reading | null {
   if (!data) return null;
   let newest: Reading | null = null;
+  let newestMs = -Infinity;
   for (const reading of Object.values(data.checkpoints)) {
     if (!reading) continue;
-    if (!newest || new Date(reading.recorded_at) > new Date(newest.recorded_at)) {
+    const ms = parseUtcDate(reading.recorded_at)?.getTime() ?? -Infinity;
+    if (!newest || ms > newestMs) {
       newest = reading;
+      newestMs = ms;
     }
   }
   return newest;
@@ -36,13 +47,13 @@ function pickLatestReading(data: LatestResponse | null): Reading | null {
 function getConnectionState(realData: LatestResponse | null, nowMs: number): ConnectionState {
   const latestReal = pickLatestReading(realData);
   const deviceTimes = (realData?.devices ?? [])
-    .map((d) => d.last_seen_at)
-    .filter((t): t is string => Boolean(t))
-    .map((t) => new Date(t).getTime());
+    .map((d) => parseUtcDate(d.last_seen_at)?.getTime() ?? null)
+    .filter((t): t is number => t !== null);
 
   const candidateTimes: number[] = [...deviceTimes];
-  if (latestReal) {
-    candidateTimes.push(new Date(latestReal.recorded_at).getTime());
+  const latestMs = parseUtcDate(latestReal?.recorded_at)?.getTime() ?? null;
+  if (latestMs !== null) {
+    candidateTimes.push(latestMs);
   }
 
   if (candidateTimes.length === 0) {
@@ -54,9 +65,8 @@ function getConnectionState(realData: LatestResponse | null, nowMs: number): Con
 }
 
 function formatTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
+  const date = parseUtcDate(iso);
+  if (!date) return "—";
   return date.toLocaleString();
 }
 
@@ -70,6 +80,10 @@ export function Dashboard() {
   const [source, setSource] = useState<SourceType>("esp32");
   const [viewData, setViewData] = useState<LatestResponse | null>(null);
   const [realData, setRealData] = useState<LatestResponse | null>(null);
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [insights, setInsights] = useState<AiInsightsResponse | null>(null);
+  const [firebaseStatus, setFirebaseStatus] = useState<FirebaseSyncStatus | null>(null);
+  const [syncingFirebase, setSyncingFirebase] = useState<boolean>(false);
   const [thresholds, setThresholds] = useState<Partial<Record<ParameterKey, Threshold>>>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -82,8 +96,22 @@ export function Dashboard() {
 
   const loadData = useCallback(async () => {
     try {
-      const esp32Latest = await fetchLatestReadings("esp32");
+      const [esp32Latest, healthInfo, insightsInfo, fbStatus] = await Promise.all([
+        fetchLatestReadings("esp32"),
+        fetchHealth().catch(() => null),
+        fetchAiInsights().catch(() => null),
+        fetchFirebaseSyncStatus().catch(() => null),
+      ]);
       setRealData(esp32Latest);
+      if (healthInfo) {
+        setHealth(healthInfo);
+      }
+      if (insightsInfo) {
+        setInsights(insightsInfo);
+      }
+      if (fbStatus) {
+        setFirebaseStatus(fbStatus);
+      }
 
       if (source === "esp32") {
         setViewData(esp32Latest);
@@ -207,6 +235,10 @@ export function Dashboard() {
         {source !== "esp32" && (
           <span className="badge badge-test">Viewing {source} (Test data)</span>
         )}
+
+        <button type="button" className="btn-secondary" onClick={() => void loadData()}>
+          Refresh now
+        </button>
       </div>
 
       {error && <div className="error-banner">{error}</div>}
@@ -238,6 +270,11 @@ export function Dashboard() {
             <span>
               <strong>Device:</strong> {latestReading.device_id}
             </span>
+            {health && (
+              <span>
+                <strong>API:</strong> {health.status} &middot; {health.reading_count} stored readings
+              </span>
+            )}
             {latestReading.source !== "esp32" && (
               <span className="badge badge-test">Test data ({latestReading.source})</span>
             )}
@@ -265,7 +302,11 @@ export function Dashboard() {
               <span className={statusChipClass(evaluateParameterStatus(latestReading.turbidity_v, thresholds.turbidity_v))}>
                 {evaluateParameterStatus(latestReading.turbidity_v, thresholds.turbidity_v)}
               </span>
-              <div className="metric-foot">Raw sensor voltage</div>
+              <div className="metric-foot">
+                {latestReading.turbidity_ntu !== null
+                  ? `Raw voltage · ${latestReading.turbidity_ntu.toFixed(2)} NTU`
+                  : "Raw sensor voltage · NTU unavailable"}
+              </div>
             </article>
 
             <article className="metric-card">
@@ -281,6 +322,345 @@ export function Dashboard() {
           </div>
         </>
       )}
+
+      <section className="panel">
+        <div className="journey-head">
+          <h2>AI Water Quality Insights</h2>
+          {insights && (
+            <span
+              className={
+                insights.overall_status === "Inspect"
+                  ? "badge badge-disconnected"
+                  : insights.overall_status === "Watch"
+                    ? "badge badge-test"
+                    : insights.overall_status === "Normal"
+                      ? "badge badge-connected"
+                      : "badge badge-waiting"
+              }
+            >
+              {insights.overall_status}
+            </span>
+          )}
+        </div>
+
+        {!insights ? (
+          <p className="muted">AI insights unavailable while backend is unreachable.</p>
+        ) : (
+          <>
+            <p className="muted">{insights.summary}</p>
+            <div className="evidence-box" style={{ marginTop: 10 }}>
+              <div className="status-group">
+                <strong>
+                  Risk Score:{" "}
+                  {insights.overall_risk_score !== null
+                    ? `${insights.overall_risk_score} / 100`
+                    : "—"}
+                </strong>
+                <span
+                  className={
+                    insights.overall_risk_category === "Critical" ||
+                    insights.overall_risk_category === "High"
+                      ? "badge badge-disconnected"
+                      : insights.overall_risk_category === "Moderate"
+                        ? "badge badge-test"
+                        : insights.overall_risk_category === "Low"
+                          ? "badge badge-connected"
+                          : "badge badge-waiting"
+                  }
+                >
+                  {insights.overall_risk_category}
+                </span>
+              </div>
+              <p className="muted" style={{ marginTop: 4 }}>
+                {insights.overall_risk_explanation}
+              </p>
+              <p className="muted" style={{ marginTop: 4, fontSize: "0.82rem" }}>
+                <strong>Methodology:</strong> {insights.scoring_methodology}
+              </p>
+            </div>
+            <div className="meta-bar" style={{ marginTop: 10 }}>
+              <span>
+                <strong>AI models trained:</strong> {insights.ai_models_trained} /{" "}
+                {CHECKPOINTS.length}
+              </span>
+              <span>
+                <strong>Open alerts:</strong> {insights.unacknowledged_alert_count}
+              </span>
+              <span>
+                <strong>Updated:</strong> {formatTime(insights.generated_at)}
+              </span>
+            </div>
+
+            <div className="table-wrap" style={{ marginTop: 12 }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Checkpoint</th>
+                    <th>Risk Score</th>
+                    <th>Category</th>
+                    <th>Real readings</th>
+                    <th>AI model</th>
+                    <th>Recommended action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {insights.checkpoints.map((cp) => (
+                    <tr key={cp.checkpoint}>
+                      <td><strong>{cp.label}</strong></td>
+                      <td>{cp.risk_score !== null ? `${cp.risk_score}/100` : "—"}</td>
+                      <td>
+                        <span
+                          className={
+                            cp.risk_category === "Critical" || cp.risk_category === "High"
+                              ? "badge badge-disconnected"
+                              : cp.risk_category === "Moderate"
+                                ? "badge badge-test"
+                                : cp.risk_category === "Low"
+                                  ? "badge badge-connected"
+                                  : "badge badge-waiting"
+                          }
+                        >
+                          {cp.risk_category}
+                        </span>
+                      </td>
+                      <td>{cp.reading_count}</td>
+                      <td>{cp.ai_trained ? "Trained" : `Needs ${insights.ai_min_readings}`}</td>
+                      <td>{cp.recommended_action}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {insights.deterioration.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <h3>Cross-Checkpoint Deterioration Indicators</h3>
+                <div className="alerts-list" style={{ marginTop: 8 }}>
+                  {insights.deterioration.map((item, idx) => (
+                    <article key={idx} className="evidence-box">
+                      <div className="status-group">
+                        <span
+                          className={
+                            item.severity === "inspect"
+                              ? "badge badge-disconnected"
+                              : "badge badge-test"
+                          }
+                        >
+                          {item.severity}
+                        </span>
+                        <strong>
+                          {item.from_label} &rarr; {item.to_label}
+                        </strong>
+                      </div>
+                      <p style={{ margin: "6px 0 4px" }}>{item.explanation}</p>
+                      <p className="muted">
+                        <strong>Possible causes (unconfirmed):</strong>{" "}
+                        {item.possible_causes.join("; ")}
+                      </p>
+                      <p className="muted">
+                        <strong>Action:</strong> {item.recommended_action}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {insights.detected_issues.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <h3>Detected Anomalies &amp; Explanations</h3>
+                <div className="alerts-list" style={{ marginTop: 8 }}>
+                  {insights.detected_issues.map((issue, idx) => (
+                    <article key={idx} className="evidence-box">
+                      <div className="status-group">
+                        <span
+                          className={
+                            issue.severity === "inspect"
+                              ? "badge badge-disconnected"
+                              : "badge badge-test"
+                          }
+                        >
+                          {issue.severity}
+                        </span>
+                        <span className="badge badge-waiting">{issue.source_type}</span>
+                        <strong>{issue.checkpoint_label}</strong>
+                      </div>
+                      <p style={{ margin: "6px 0 4px" }}>{issue.what_happened}</p>
+                      <p className="muted">
+                        <strong>Possible causes (unconfirmed):</strong>{" "}
+                        {issue.possible_causes.join("; ")}
+                      </p>
+                      <p className="muted">
+                        <strong>Recommended action:</strong> {issue.recommended_action}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Checkpoint Monitoring</h2>
+        <p className="muted">
+          Latest {source} reading recorded at each stage of the water journey.
+        </p>
+        <div className="table-wrap" style={{ marginTop: 10 }}>
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Checkpoint</th>
+                <th>TDS (ppm)</th>
+                <th>Turbidity (V)</th>
+                <th>NTU</th>
+                <th>Temp (&deg;C)</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CHECKPOINTS.map((cp) => {
+                const cpReading = viewData?.checkpoints[cp.id] ?? null;
+                return (
+                  <tr key={cp.id}>
+                    <td><strong>{cp.label}</strong></td>
+                    <td>{cpReading ? cpReading.tds_ppm.toFixed(1) : "—"}</td>
+                    <td>{cpReading ? cpReading.turbidity_v.toFixed(2) : "—"}</td>
+                    <td>
+                      {cpReading && cpReading.turbidity_ntu !== null
+                        ? cpReading.turbidity_ntu.toFixed(2)
+                        : "—"}
+                    </td>
+                    <td>{cpReading ? cpReading.temperature_c.toFixed(1) : "—"}</td>
+                    <td>{cpReading ? formatTime(cpReading.recorded_at) : "No reading yet"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="journey-head">
+          <h2>Firebase Synchronization Status</h2>
+          <div className="status-group">
+            {firebaseStatus && (
+              <span
+                className={
+                  firebaseStatus.status === "ok"
+                    ? "badge badge-connected"
+                    : firebaseStatus.status === "degraded"
+                      ? "badge badge-disconnected"
+                      : "badge badge-waiting"
+                }
+              >
+                {firebaseStatus.status === "ok"
+                  ? "Synced"
+                  : firebaseStatus.status === "degraded"
+                    ? "Degraded / Retrying"
+                    : "Idle"}
+              </span>
+            )}
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={syncingFirebase}
+              onClick={async () => {
+                setSyncingFirebase(true);
+                try {
+                  await triggerFirebaseSync();
+                  await loadData();
+                } catch (err) {
+                  setError(
+                    err instanceof Error ? `Firebase sync error: ${err.message}` : "Firebase sync failed."
+                  );
+                } finally {
+                  setSyncingFirebase(false);
+                }
+              }}
+            >
+              {syncingFirebase ? "Syncing..." : "Sync / Retry"}
+            </button>
+          </div>
+        </div>
+        {!firebaseStatus ? (
+          <p className="muted">Firebase status unavailable.</p>
+        ) : (
+          <>
+            <div className="meta-bar" style={{ marginTop: 10 }}>
+              <span>
+                <strong>Synced records:</strong> {firebaseStatus.synced_count}
+              </span>
+              <span>
+                <strong>Pending retry:</strong> {firebaseStatus.pending_count}
+              </span>
+              <span>
+                <strong>Last success:</strong> {formatTime(firebaseStatus.last_success_at)}
+              </span>
+            </div>
+            {firebaseStatus.last_error && (
+              <p className="muted" style={{ marginTop: 8 }}>
+                <strong>Last error:</strong> {firebaseStatus.last_error}
+              </p>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Connected ESP32 Devices</h2>
+        <p className="muted">
+          Only real <code>esp32</code> devices appear here. Test and simulated readings never update last-seen status.
+        </p>
+        {!realData || realData.devices.length === 0 ? (
+          <p className="muted" style={{ marginTop: 10 }}>
+            No ESP32 devices registered yet.
+          </p>
+        ) : (
+          <div className="table-wrap" style={{ marginTop: 10 }}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Device ID</th>
+                  <th>Active Checkpoint</th>
+                  <th>Last Seen</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {realData.devices.map((dev) => {
+                  const seenMs = parseUtcDate(dev.last_seen_at)?.getTime() ?? null;
+                  const isOnline =
+                    seenMs !== null &&
+                    nowMs - seenMs < CONNECTED_WINDOW_MS;
+                  const statusLabel =
+                    dev.last_seen_at === null
+                      ? "Waiting for data"
+                      : isOnline
+                        ? "Connected"
+                        : "Disconnected";
+                  const statusClass =
+                    dev.last_seen_at === null
+                      ? "badge badge-waiting"
+                      : isOnline
+                        ? "badge badge-connected"
+                        : "badge badge-disconnected";
+                  return (
+                    <tr key={dev.device_id}>
+                      <td><code>{dev.device_id}</code></td>
+                      <td>{checkpointLabel(dev.active_checkpoint)}</td>
+                      <td>{formatTime(dev.last_seen_at)}</td>
+                      <td><span className={statusClass}>{statusLabel}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <section className="panel">
         <h2>Device Active Checkpoint</h2>

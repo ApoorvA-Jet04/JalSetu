@@ -6,6 +6,7 @@ const NAV_ITEMS = [
   { to: "/water-passport", label: "WaterPassport", shortLabel: "Passport", end: false },
   { to: "/alerts", label: "Alerts", shortLabel: "Alerts", end: false },
   { to: "/complaints", label: "Complaints", shortLabel: "Reports", end: false },
+  { to: "/demo", label: "Demo Mode", shortLabel: "Demo", end: false },
   { to: "/settings", label: "Settings", shortLabel: "Settings", end: false },
 ] as const;
 

@@ -95,6 +95,16 @@ export const API_BASE_URL: string =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
   `http://${window.location.hostname}:8000`;
 
+export function parseUtcDate(iso: string | null | undefined): Date | null {
+  if (!iso) return null;
+  const trimmed = iso.trim();
+  if (!trimmed) return null;
+  // SQLite can omit timezone offsets; treat bare ISO timestamps as UTC.
+  const hasTz = /[zZ]$|[+-]\d{2}:\d{2}$/.test(trimmed);
+  const date = new Date(hasTz ? trimmed : `${trimmed}Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function checkpointLabel(id: string | null | undefined): string {
   if (!id) return "—";
   return CHECKPOINTS.find((cp) => cp.id === id)?.label ?? id;
@@ -103,7 +113,9 @@ export function checkpointLabel(id: string | null | undefined): string {
 export async function fetchLatestReadings(
   source: SourceType = "esp32"
 ): Promise<LatestResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/readings/latest?source=${source}`);
+  const response = await fetch(`${API_BASE_URL}/api/readings/latest?source=${source}`, {
+    cache: "no-store",
+  });
   if (!response.ok) {
     throw new Error(`Backend returned HTTP ${response.status}`);
   }
@@ -127,6 +139,83 @@ export async function updateDeviceCheckpoint(
     throw new Error(`HTTP ${response.status}: ${text}`);
   }
   return response.json() as Promise<DeviceInfo>;
+}
+
+export interface HealthResponse {
+  status: string;
+  service: string;
+  timestamp: string;
+  database: string;
+  reading_count: number;
+}
+
+export interface FirebaseSyncStatus {
+  status: "idle" | "ok" | "degraded";
+  synced_count: number;
+  pending_count: number;
+  last_attempt_at: string | null;
+  last_success_at: string | null;
+  last_error: string | null;
+  consecutive_failures: number;
+  total_pushed: number;
+  total_failed: number;
+}
+
+export async function fetchFirebaseSyncStatus(): Promise<FirebaseSyncStatus> {
+  const response = await fetch(`${API_BASE_URL}/api/readings/firebase-status`, {
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    throw new Error(`Backend returned HTTP ${response.status}`);
+  }
+  return response.json() as Promise<FirebaseSyncStatus>;
+}
+
+export async function triggerFirebaseSync(): Promise<Record<string, unknown>> {
+  const response = await fetch(`${API_BASE_URL}/api/readings/sync-firebase`, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw new Error(`Backend returned HTTP ${response.status}`);
+  }
+  return response.json() as Promise<Record<string, unknown>>;
+}
+
+export async function fetchHealth(): Promise<HealthResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/health`, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Backend returned HTTP ${response.status}`);
+  }
+  return response.json() as Promise<HealthResponse>;
+}
+
+export async function fetchReadingHistory(params: {
+  checkpoint: CheckpointId | "all";
+  limit?: number;
+  includeTest: boolean;
+  source?: SourceType;
+  fromTs?: string;
+  toTs?: string;
+}): Promise<Reading[]> {
+  const query = new URLSearchParams({
+    limit: String(params.limit ?? 50),
+    include_test: String(params.includeTest),
+    source: params.source ?? "esp32",
+  });
+  if (params.checkpoint !== "all") {
+    query.set("checkpoint", params.checkpoint);
+  }
+  if (params.fromTs) {
+    query.set("from", new Date(params.fromTs).toISOString());
+  }
+  if (params.toTs) {
+    query.set("to", new Date(params.toTs).toISOString());
+  }
+  const response = await fetch(`${API_BASE_URL}/api/readings/history?${query.toString()}`);
+  if (!response.ok) {
+    throw new Error(`Backend returned HTTP ${response.status}`);
+  }
+  return response.json() as Promise<Reading[]>;
 }
 
 export async function fetchReadingSeries(params: {
@@ -220,11 +309,72 @@ export interface PassportResponse {
 export async function fetchWaterPassport(
   source: SourceType = "esp32"
 ): Promise<PassportResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/passport?source=${source}`);
+  const response = await fetch(`${API_BASE_URL}/api/passport?source=${source}`, {
+    cache: "no-store",
+  });
   if (!response.ok) {
     throw new Error(`Backend returned HTTP ${response.status}`);
   }
   return response.json() as Promise<PassportResponse>;
+}
+
+export interface DailyAveragePoint {
+  date: string;
+  tds_ppm: number;
+  turbidity_v: number;
+  temperature_c: number;
+  count: number;
+}
+
+export interface ComparisonCheckpoint {
+  checkpoint: string;
+  label: string;
+  status: "No data" | "Normal" | "Watch" | "Inspect";
+  is_outdated: boolean;
+  latest: Reading | null;
+  previous: Reading | null;
+  daily_averages: DailyAveragePoint[];
+}
+
+export interface CheckpointTransition {
+  from_checkpoint: string;
+  from_label: string;
+  to_checkpoint: string;
+  to_label: string;
+  available: boolean;
+  time_gap_minutes: number | null;
+  tds_delta: number | null;
+  turbidity_v_delta: number | null;
+  temperature_delta: number | null;
+  assessment: "missing_data" | "stable" | "improvement" | "deterioration";
+  summary: string;
+}
+
+export interface EarliestConcern {
+  checkpoint: string;
+  label: string;
+  reason: string;
+  disclaimer: string;
+}
+
+export interface PassportComparisonResponse {
+  source: SourceType;
+  checkpoints: ComparisonCheckpoint[];
+  transitions: CheckpointTransition[];
+  earliest_concern: EarliestConcern | null;
+  generated_at: string;
+}
+
+export async function fetchPassportComparison(
+  source: SourceType = "esp32"
+): Promise<PassportComparisonResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/passport/comparison?source=${source}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    throw new Error(`Backend returned HTTP ${response.status}`);
+  }
+  return response.json() as Promise<PassportComparisonResponse>;
 }
 
 export type AlertType = "RULE" | "STATISTICAL" | "AI";
@@ -253,9 +403,99 @@ export interface AiStatusResponse {
   checkpoints: AiCheckpointStatus[];
 }
 
-export async function fetchAlerts(typeFilter: AlertType | "ALL" = "ALL"): Promise<AlertItem[]> {
-  const query = typeFilter === "ALL" ? "" : `?type=${typeFilter}`;
-  const response = await fetch(`${API_BASE_URL}/api/alerts${query}`);
+export interface AiIssueExplanation {
+  what_happened: string;
+  parameter: string;
+  checkpoint: string;
+  checkpoint_label: string;
+  severity: "watch" | "inspect";
+  source_type: AlertType;
+  possible_causes: string[];
+  recommended_action: string;
+  recorded_at: string | null;
+}
+
+export interface AiRiskFactor {
+  method: "RULE" | "STATISTICAL" | "AI" | "TREND";
+  parameter: string;
+  points: number;
+  reason: string;
+}
+
+export interface AiParameterTrend {
+  parameter: ParameterKey;
+  latest: number;
+  baseline_avg: number;
+  delta: number;
+  direction: "rising" | "falling" | "stable";
+  sample_count: number;
+}
+
+export interface AiCheckpointInsight {
+  checkpoint: string;
+  label: string;
+  risk_level: "no_data" | "low" | "medium" | "high";
+  risk_score: number | null;
+  risk_category: "No Data" | "Low" | "Moderate" | "High" | "Critical";
+  risk_factors: AiRiskFactor[];
+  risk_explanation: string;
+  reading_count: number;
+  ai_trained: boolean;
+  latest_recorded_at: string | null;
+  anomalies: AiIssueExplanation[];
+  trends: AiParameterTrend[];
+  recommended_action: string;
+}
+
+export interface AiDeteriorationFinding {
+  from_checkpoint: string;
+  from_label: string;
+  to_checkpoint: string;
+  to_label: string;
+  parameter: ParameterKey;
+  delta: number;
+  unit: string;
+  severity: "watch" | "inspect";
+  explanation: string;
+  possible_causes: string[];
+  recommended_action: string;
+}
+
+export interface AiInsightsResponse {
+  overall_status: "No Data" | "Normal" | "Watch" | "Inspect";
+  overall_risk_score: number | null;
+  overall_risk_category: "No Data" | "Low" | "Moderate" | "High" | "Critical";
+  overall_risk_checkpoint: string | null;
+  overall_risk_explanation: string;
+  scoring_methodology: string;
+  summary: string;
+  checkpoints_with_data: number;
+  ai_models_trained: number;
+  ai_min_readings: number;
+  unacknowledged_alert_count: number;
+  checkpoints: AiCheckpointInsight[];
+  deterioration: AiDeteriorationFinding[];
+  detected_issues: AiIssueExplanation[];
+  generated_at: string;
+}
+
+export async function fetchAiInsights(): Promise<AiInsightsResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/ai/insights`);
+  if (!response.ok) {
+    throw new Error(`Backend returned HTTP ${response.status}`);
+  }
+  return response.json() as Promise<AiInsightsResponse>;
+}
+
+export async function fetchAlerts(
+  typeFilter: AlertType | "ALL" = "ALL",
+  unacknowledgedOnly = false
+): Promise<AlertItem[]> {
+  const query = new URLSearchParams();
+  if (typeFilter !== "ALL") query.set("type", typeFilter);
+  if (unacknowledgedOnly) query.set("acknowledged", "false");
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  const response = await fetch(`${API_BASE_URL}/api/alerts${suffix}`);
   if (!response.ok) {
     throw new Error(`Backend returned HTTP ${response.status}`);
   }
@@ -424,4 +664,179 @@ export async function addMaintenanceLog(
     throw new Error(`HTTP ${response.status}: ${text}`);
   }
   return response.json() as Promise<MaintenanceLog>;
+}
+
+export type DemoScenario =
+  | "all"
+  | "normal"
+  | "gradual_deterioration"
+  | "sudden_deterioration"
+  | "recovery"
+  | "sensor_failure"
+  | "checkpoint_comparison";
+
+export interface DemoReading {
+  id: number;
+  timestamp: string;
+  device_id: string;
+  checkpoint: string;
+  tds_ppm: number;
+  turbidity_v: number;
+  turbidity_ntu: number | null;
+  temperature_c: number;
+  source: "simulated";
+  scenario: string;
+  is_anomaly_label: boolean;
+}
+
+export interface DemoSummaryResponse {
+  mode: "DEMO";
+  source: "simulated";
+  dataset_name: string;
+  disclaimer: string;
+  days: number;
+  start_timestamp: string;
+  end_timestamp: string;
+  total_records: number;
+  records_per_checkpoint: Record<string, number>;
+  scenarios: Array<{
+    scenario: string;
+    start_day: number;
+    end_day: number;
+    description: string;
+    record_count: number;
+  }>;
+}
+
+export interface DemoComparisonCheckpoint {
+  checkpoint: string;
+  label: string;
+  count: number;
+  tds_avg: number | null;
+  tds_min: number | null;
+  tds_max: number | null;
+  turbidity_v_avg: number | null;
+  turbidity_v_min: number | null;
+  turbidity_v_max: number | null;
+  temp_avg: number | null;
+  temp_min: number | null;
+  temp_max: number | null;
+  status: string;
+  recommended_action: string;
+  daily_averages: DailyAveragePoint[];
+}
+
+export interface DemoComparisonResponse {
+  mode: "DEMO";
+  source: "simulated";
+  scenario: string;
+  checkpoints: DemoComparisonCheckpoint[];
+  transitions: Array<{
+    from_checkpoint: string;
+    from_label: string;
+    to_checkpoint: string;
+    to_label: string;
+    tds_delta: number | null;
+    turbidity_v_delta: number | null;
+    temp_delta: number | null;
+    assessment: string;
+  }>;
+}
+
+export interface DemoAnalysisResponse {
+  mode: "DEMO";
+  source: "simulated";
+  model: string;
+  split_strategy: string;
+  limitations: string;
+  overall_metrics: {
+    tp: number;
+    fp: number;
+    tn: number;
+    fn: number;
+    precision: number;
+    recall: number;
+    f1: number;
+  };
+  checkpoints: Array<{
+    checkpoint: string;
+    label: string;
+    train_count: number;
+    test_count: number;
+    flagged_anomalies: number;
+    precision: number;
+    recall: number;
+    f1: number;
+    demo_risk_score: number;
+  }>;
+  anomaly_timeline: Array<{
+    id: number;
+    timestamp: string;
+    checkpoint: string;
+    scenario: string;
+    tds_ppm: number;
+    turbidity_v: number;
+    temperature_c: number;
+    anomaly_score: number;
+    labeled_anomaly: boolean;
+  }>;
+}
+
+export async function fetchDemoSummary(): Promise<DemoSummaryResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/demo/summary`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json() as Promise<DemoSummaryResponse>;
+}
+
+export async function fetchDemoReadings(params: {
+  checkpoint: CheckpointId | "all";
+  scenario: DemoScenario;
+  fromTs?: string;
+  toTs?: string;
+  limit?: number;
+}): Promise<{ total_matched: number; readings: DemoReading[] }> {
+  const q = new URLSearchParams({
+    checkpoint: params.checkpoint,
+    scenario: params.scenario,
+    limit: String(params.limit ?? 300),
+  });
+  if (params.fromTs) q.set("from", new Date(params.fromTs).toISOString());
+  if (params.toTs) q.set("to", new Date(params.toTs).toISOString());
+  const response = await fetch(`${API_BASE_URL}/api/demo/readings?${q.toString()}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json() as Promise<{ total_matched: number; readings: DemoReading[] }>;
+}
+
+export async function fetchDemoComparison(
+  scenario: DemoScenario,
+  fromTs?: string,
+  toTs?: string
+): Promise<DemoComparisonResponse> {
+  const q = new URLSearchParams({ scenario });
+  if (fromTs) q.set("from", new Date(fromTs).toISOString());
+  if (toTs) q.set("to", new Date(toTs).toISOString());
+  const response = await fetch(`${API_BASE_URL}/api/demo/comparison?${q.toString()}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json() as Promise<DemoComparisonResponse>;
+}
+
+export async function fetchDemoAnalysis(
+  checkpoint: CheckpointId | "all"
+): Promise<DemoAnalysisResponse> {
+  const q = new URLSearchParams({ checkpoint });
+  const response = await fetch(`${API_BASE_URL}/api/demo/analysis?${q.toString()}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json() as Promise<DemoAnalysisResponse>;
+}
+
+export async function resetDemoData(): Promise<unknown> {
+  const response = await fetch(`${API_BASE_URL}/api/demo/reset`, { method: "POST" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
 }
